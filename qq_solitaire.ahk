@@ -1,4 +1,5 @@
 ﻿#Requires AutoHotkey v2.0
+#SingleInstance Force ; 强制只保留一个脚本实例运行（保留新启动的实例）
 
 F1::报名信息输入()
 
