@@ -1,6 +1,8 @@
 ﻿#Requires AutoHotkey v2.0
 #SingleInstance Force ; 强制只保留一个脚本实例运行（保留新启动的实例）
 
+#Include third\ImagePut.ahk
+
 F1::报名信息输入()
 
 Esc::ExitApp
@@ -45,34 +47,34 @@ Esc::ExitApp
         学号 := 学号输入.Value
         手机号 := 手机号输入.Value
 
-        ; 100%
-        ; 构建字段数据
-        ; 字段数据 := [
-        ;     {X: 33, Y: 160, 内容: 姓名},
-        ;     {X: 33, Y: 243, 内容: 班级},
-        ;     {X: 33, Y: 325, 内容: 学号},
-        ;     {X: 33, Y: 407, 内容: 手机号}
-        ; ]
-
-        ; 150%
         ; 构建字段数据
         字段数据 := [
-            {X: 100, Y: 245, 内容: 姓名},
-            {X: 100, Y: 370, 内容: 班级},
-            {X: 100, Y: 495, 内容: 学号},
-            {X: 100, Y: 620, 内容: 手机号}
+            {图片: ".\img\姓名.png", 内容: 姓名},
+            {图片: ".\img\班级.png", 内容: 班级},
+            {图片: ".\img\学号.png", 内容: 学号},
+            {图片: ".\img\手机号.png", 内容: 手机号}
         ]
         
         表单.Destroy()
 
+        ; 获取接龙窗口客户区的左上角绝对坐标和宽高
+        WinGetClientPos(&client_x, &client_y, &client_w, &client_h, "报名接龙工具")
+        接龙窗口客户区数据 := {X: client_x, Y: client_y, W: client_w, H: client_h}
+
+        ; 点取消的时候脚本还是会自动执行？？？？？
         时间输入 := InputBox("请输入目标时间：", "定时设置", "w200 h90", FormatTime(, "yyyy-MM-dd HH:mm:ss")) ; 获取当前时间作为InputBox默认时间
-
-        while(StrCompare(FormatTime(, "yyyy-MM-dd HH:mm:ss"), 时间输入.Value) <= 0)
+        if (时间输入.Result = "Cancel") 
         {
-            Sleep(1000)
+            return
         }
-
-        开始报名(字段数据)
+        else
+        {
+            while(StrCompare(FormatTime(, "yyyy-MM-dd HH:mm:ss"), 时间输入.Value) <= 0)
+            {
+                Sleep(1000)
+            }
+            开始报名(字段数据, 接龙窗口客户区数据)
+        }
     }
 
     ; 取消填写函数
@@ -82,14 +84,11 @@ Esc::ExitApp
     }
 }
 
-
-
-开始报名(字段数据)
+开始报名(字段数据, 接龙窗口客户区数据)
 {
     激活报名接龙工具()
-    点击点我报名()
-    填写报名信息(字段数据)
-    点击提交报名()
+    点击点我报名(接龙窗口客户区数据)
+    填写报名信息并点击提交报名(字段数据, 接龙窗口客户区数据)
 }
 
 激活报名接龙工具()
@@ -99,49 +98,36 @@ Esc::ExitApp
     WinWaitActive "报名接龙工具"
 }
 
-点击点我报名()
+点击点我报名(接龙窗口客户区数据)
 {
-    CoordMode "Mouse", "Window"
-
     while(true)
     {
-        ; 100%
-        ; Click(371, 859)
-        ; Sleep(2500)
-
-        ; if(PixelGetColor(371, 859) == "0x00CAFC")
-        ; {
-        ;     break
-        ; }
-        ; else
-        ; {
-        ;     Click(206, 538)
-        ;     Sleep(500)
-        ; }
-
-        ; 150%
-        Click(560, 1180)
+        ImageSearch(&点我报名_X, &点我报名_Y, 0, 0, 接龙窗口客户区数据.W, 接龙窗口客户区数据.H, ".\img\点我报名.png") 
+        Click(点我报名_X, 点我报名_Y)
         Sleep(2500)
 
-        if(PixelGetColor(560, 1180) == "0x00CAFC")
+        if(ImageSearch(&我知道了_X, &我知道了_Y, 0, 0, 接龙窗口客户区数据.W, 接龙窗口客户区数据.H, ".\img\我知道了.png"))
         {
-            break
-        }
+            Click(我知道了_X, 我知道了_Y)
+            Sleep(500)
+        } 
         else
         {
-            Click(310, 750)
-            Sleep(500)
+            break
         }
     }
 }
 
-填写报名信息(字段数据)
+填写报名信息并点击提交报名(字段数据, 接龙窗口客户区数据)
 {
-    CoordMode "Mouse", "Window"
-
     for 字段 in 字段数据 
     {
-        Click(字段.X, 字段.Y)
+        ImageSearch(&图片_X, &图片_Y, 0, 0, 接龙窗口客户区数据.W, 接龙窗口客户区数据.H, 字段.图片)
+        图片_W := ImageWidth(字段.图片)
+        图片_H := ImageHeight(字段.图片)
+        
+
+        Click(图片_X + 图片_W, 图片_Y + 图片_H)
         Sleep(200)
 
         Send("^a")          ; 尝试全选
@@ -152,13 +138,7 @@ Esc::ExitApp
         SendText(字段.内容)
         Sleep(200)
     }
-}
 
-点击提交报名()
-{
-    ; 100%
-    ; Click(207, 865)
-
-    ; 150%
-    Click(310, 1180)
+    ImageSearch(&提交报名_X, &提交报名_Y, 0, 0, 接龙窗口客户区数据.W, 接龙窗口客户区数据.H, ".\img\提交报名.png")
+    Click(提交报名_X, 提交报名_Y)
 }
