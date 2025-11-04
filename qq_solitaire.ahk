@@ -61,7 +61,6 @@ Esc::ExitApp
         WinGetClientPos(&client_x, &client_y, &client_w, &client_h, "报名接龙工具")
         接龙窗口客户区数据 := {X: client_x, Y: client_y, W: client_w, H: client_h}
 
-        ; 点取消的时候脚本还是会自动执行？？？？？
         时间输入 := InputBox("请输入目标时间：", "定时设置", "w200 h90", FormatTime(, "yyyy-MM-dd HH:mm:ss")) ; 获取当前时间作为InputBox默认时间
         if (时间输入.Result = "Cancel") 
         {
@@ -100,6 +99,10 @@ Esc::ExitApp
 
 点击点我报名(接龙窗口客户区数据)
 {
+    ; 设置为客户区坐标
+    CoordMode "Pixel", "Client"
+    CoordMode "Mouse", "Client"
+
     while(true)
     {
         ImageSearch(&点我报名_X, &点我报名_Y, 0, 0, 接龙窗口客户区数据.W, 接龙窗口客户区数据.H, ".\img\点我报名.png") 
@@ -120,6 +123,10 @@ Esc::ExitApp
 
 填写报名信息并点击提交报名(字段数据, 接龙窗口客户区数据)
 {
+    ; 设置为客户区坐标
+    CoordMode "Pixel", "Client"
+    CoordMode "Mouse", "Client"
+
     for 字段 in 字段数据 
     {
         ImageSearch(&图片_X, &图片_Y, 0, 0, 接龙窗口客户区数据.W, 接龙窗口客户区数据.H, 字段.图片)
